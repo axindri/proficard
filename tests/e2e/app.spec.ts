@@ -113,6 +113,24 @@ test("salary section guides to finances and loads external dashboard on request"
   await expect(page.locator("iframe")).toHaveAttribute("src", /datalens\.yandex\/vm69hzdtvt5ef\?_embedded=1/);
   await page.getByRole("button", { name: "Свернуть дашборд" }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Продолжить", exact: true }).click();
+  await page.getByRole("button", { name: "Шаг 6: Финансовые цели" }).click();
   await expect(page).toHaveURL(/#finance$/);
+});
+
+test("route navigation has one numbered menu and fits every page", async ({ page }) => {
+  await page.goto("/");
+  const sections = ["Старт", "Диагностика", "Результаты", "Карьерная карта", "Рынок зарплат", "Финансовые цели", "Промпт для ChatGPT", "Мой профиль", "Конструктор"];
+  for (const [index, label] of sections.entries()) {
+    const mobileMenu = page.getByRole("button", { name: "Открыть меню" });
+    if (await mobileMenu.isVisible()) await mobileMenu.click();
+    const menu = page.getByRole("navigation", { name: "Основная навигация" });
+    const item = menu.getByRole("button", { name: label, exact: true });
+    await expect(item).toBeVisible();
+    expect(await item.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await item.click();
+    await expect(page.locator("main h1, main h2").first()).toBeVisible();
+    if (index < 7) await expect(page.locator(".step-status")).toContainText(`Шаг ${index + 1} из 7`);
+    await expect(page.getByRole("navigation", { name: "Карьерный маршрут" })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

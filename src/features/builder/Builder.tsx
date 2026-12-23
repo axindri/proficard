@@ -115,7 +115,6 @@ export function Builder() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ЭКСПЕРТНАЯ БАЗА</span>
           <h1>Конструктор диагностики</h1>
           <p>
             Редактируйте вопросы, правила, профессии, источники и шаблон

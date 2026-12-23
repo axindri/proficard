@@ -11,13 +11,10 @@ import {
   Sun,
   Moon,
   ArrowRight,
-  ShieldCheck,
   ScanLine,
   ChartNoAxesCombined,
   PanelLeftClose,
   Menu,
-  ChevronRight,
-  Check,
   TrendingUp,
   Braces,
   Sparkles,
@@ -60,7 +57,7 @@ import "./tailwind.css";
 import "./style.css";
 import { Button } from "./components/ui/button";
 const nav = [
-  ["home", "Обзор", LayoutDashboard],
+  ["home", "Старт", LayoutDashboard],
   ["quiz", "Диагностика", ClipboardList],
   ["dashboard", "Результаты", ChartNoAxesCombined],
   ["careers", "Карьерная карта", Compass],
@@ -84,8 +81,7 @@ function Home({ go }: { go: (page: string) => void }) {
   return (
     <section className="start-page">
       <div className="start-content" key={String(choosing)}>
-        <div className="journey-caption"><span>Proficard / Диагностика</span><span>{choosing ? "02" : "01"} / 03</span></div>
-        <div className={"journey-line " + (choosing ? "choosing" : "")}><span/><span/><span/></div>
+        
         {!choosing ? <>
           <h1>Поймите, куда двигаться дальше.</h1>
           <p className="start-lead">Разберитесь в своих навыках, интересах и карьерных возможностях. В конце получите профессиональный профиль и персональный запрос для ChatGPT.</p>
@@ -108,9 +104,9 @@ function Home({ go }: { go: (page: string) => void }) {
           {mode==="skill" && <select aria-label="Компетенция" value={focus} onChange={e=>setFocus(e.target.value as Skill)}>{Object.entries(skills).map(([id,title])=><option key={id} value={id}>{title}</option>)}</select>}
           <Button className="primary" onClick={start}>Перейти к вопросам <ArrowRight size={20}/></Button>
         </>}
-        <p className="privacy-note"><ShieldCheck size={16}/> Ответы сохраняются на вашем устройстве.</p>
+        
       </div>
-      <div className="journey-gallery" aria-label="Что вы получите">
+      {!choosing && <div className="journey-gallery" aria-label="Что вы получите">
         {([
           [Braces, "Навыки", "Практическая проверка"],
           [Compass, "Интересы", "Работа, которая подходит"],
@@ -123,7 +119,7 @@ function Home({ go }: { go: (page: string) => void }) {
             <div><strong>{title}</strong><small>{label}</small></div>
           </article>
         ))}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -150,7 +146,7 @@ function App() {
   const journey = ["home", "quiz", "dashboard", "careers", "salaries", "finance", "prompt"];
   const step = journey.indexOf(page);
   const next = step >= 2 && step < journey.length - 1 ? nav.find(n => n[0] === journey[step + 1]) : undefined;
-  const active = nav.find((n) => n[0] === page) ?? nav[0];
+  const previous = step > 1 ? nav.find(n => n[0] === journey[step - 1]) : undefined;
   return (
     <div className={"app " + (collapsed ? "collapsed" : "")}>
       <a
@@ -173,7 +169,7 @@ function App() {
             <small>Карьерная диагностика</small>
           </span>
         </button>
-        <span className="nav-label">PROFICARD</span>
+        <span className="nav-label">ВАШ МАРШРУТ</span>
         <nav aria-label="Основная навигация">
           {nav.map(([id, label, Icon], i) => (
             <div key={id}>
@@ -186,25 +182,14 @@ function App() {
                 onClick={() => go(id)}
                 aria-current={page === id ? "page" : undefined}
               >
-                <Icon size={19} />
-                <span>{label}</span>
-                {page === id && <span className="nav-indicator" />}
+                {i < journey.length ? <span className="nav-number" aria-hidden="true">{i + 1}</span> : <Icon size={19} aria-hidden="true"/>}
+                <span className="nav-text">{label}</span>
               </button>
             </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="local-badge">
-            <ShieldCheck size={18} />
-            <div>
-              <strong>Приватный режим</strong>
-              <small>Данные на устройстве</small>
-            </div>
-          </div>
-          <button className="nav-item theme-toggle" onClick={s.themeToggle}>
-            {s.theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-            <span>{s.theme === "light" ? "Тёмная тема" : "Светлая тема"}</span>
-          </button>
+          <p className="privacy-note">Ответы хранятся на устройстве.</p>
         </div>
       </aside>
       {mobile && (
@@ -219,26 +204,25 @@ function App() {
           <div className="breadcrumbs">
             <button
               className="icon-button desktop-collapse"
-              aria-label="Свернуть меню"
+              aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"}
               onClick={() => setCollapsed(!collapsed)}
             >
               <PanelLeftClose size={20} />
             </button>
             <button
               className="icon-button mobile-menu"
-              aria-label="Открыть меню"
+              aria-label={mobile ? "Закрыть меню" : "Открыть меню"}
+              aria-expanded={mobile}
               onClick={() => setMobile(!mobile)}
             >
               <Menu size={22} />
             </button>
-            <span>Proficard</span>
-            <ChevronRight size={15} />
-            <strong>{active[1]}</strong>
+            {step >= 0 ? <div className="step-status" aria-label={`Шаг ${step + 1} из ${journey.length}`}>
+              <strong>Шаг {step + 1} из {journey.length}</strong>
+              <div className="step-segments" aria-hidden="true">{journey.map((id, i) => <i key={id} className={i === step ? "current" : ""}/>)}</div>
+            </div> : <strong>{shared ? "Общий профиль" : "Настройки"}</strong>}
           </div>
           <div className="header-status">
-            <span>
-              <Check size={15} /> Локальное сохранение
-            </span>
             <button
               className="icon-button"
               aria-label="Переключить тему"
@@ -249,9 +233,6 @@ function App() {
           </div>
         </header>
         <main className={"main page-" + (shared ? "dashboard" : page)} id="main" tabIndex={-1}>
-          {step > 0 && <nav className="guided-path" aria-label="Карьерный маршрут">
-            {journey.slice(1).map((id, i) => <button key={id} className={id === page ? "current" : ""} aria-current={id === page ? "step" : undefined} onClick={() => go(id)}><span>{i + 1}</span>{nav.find(n => n[0] === id)?.[1]}</button>)}
-          </nav>}
           <div className="page-transition" key={page}>
           <Suspense
             fallback={
@@ -281,12 +262,12 @@ function App() {
             )}
           </Suspense>
           </div>
-          {next && <section className="guided-next"><div><small>Следующий шаг</small><strong>{next[1]}</strong></div><button className="primary" onClick={() => go(next[0])}>Продолжить <ArrowRight size={18}/></button></section>}
+          {step >= 2 && <nav className="guided-next" aria-label="Переход между шагами">
+            {previous && <button className="secondary" onClick={() => go(previous[0])}>← Шаг {step}: {previous[1]}</button>}
+            {next && <button className="primary" onClick={() => go(next[0])}>Шаг {step + 2}: {next[1]} <ArrowRight size={18}/></button>}
+          </nav>}
         </main>
-        <footer>
-          Proficard <span>·</span> Локальная профессиональная диагностика{" "}
 
-        </footer>
       </div>
     </div>
   );

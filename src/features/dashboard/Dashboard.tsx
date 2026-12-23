@@ -12,7 +12,6 @@ import {
   Tooltip,
 } from "recharts";
 import {
-  ArrowUpRight,
   Target,
   Zap,
   ChartNoAxesColumn,
@@ -39,7 +38,6 @@ export function Dashboard({ go, shared }: { go: (page: string) => void; shared?:
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">АНАЛИТИКА</span>
           <h1>Профессиональный профиль</h1>
           <p>Результаты диагностики и предварительные карьерные гипотезы.</p>
         </div>
@@ -242,7 +240,7 @@ export function Dashboard({ go, shared }: { go: (page: string) => void; shared?:
               только проверенные навыки.
             </p>
           </div>
-          {!shared && <button className="secondary" onClick={() => go("careers")}>Все профессии <ArrowUpRight size={15}/></button>}
+
         </div>
         {matches.length ? (
           matches.map((c, i) => (
@@ -282,19 +280,6 @@ export function Dashboard({ go, shared }: { go: (page: string) => void; shared?:
           <p className="muted">Недостаточно данных для гипотез.</p>
         )}
       </section>
-      {!shared && <section className="card callout dark-callout">
-        <div>
-          <span className="eyebrow">СЛЕДУЮЩИЙ ШАГ</span>
-          <h2>Продолжите анализ в ChatGPT</h2>
-          <p>
-            Персональный запрос с результатами, ограничениями и задачами для
-            независимого анализа.
-          </p>
-        </div>
-        <button className="primary" onClick={() => go("prompt")}>
-          Открыть промпт <ArrowUpRight size={18} />
-        </button>
-      </section>}
       {!shared && <section className="card">
         <h3>История диагностики</h3>
         {previous && (

@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CheckCircle2,
   SkipForward,
-  Bookmark,
   Info,
 } from "lucide-react";
 import { useStore } from "../../stores/useStore";
@@ -76,9 +75,7 @@ export function Questionnaire({ go }: { go: (page: string) => void }) {
         <span style={{ width: ((s.index + 1) / total) * 100 + "%" }} />
       </div>
       <div className="quiz-card" key={q.id}>
-        <div className="eyebrow">
-          {q.skill ? skills[q.skill] : "Ваш профиль"}
-        </div>
+        {q.skill && <div className="eyebrow">{skills[q.skill]}</div>}
         <h1>{q.title}</h1>
         {q.description && <p className="muted">{q.description}</p>}
         {q.section === "assessment" && (
@@ -126,9 +123,6 @@ export function Questionnaire({ go }: { go: (page: string) => void }) {
         </button>
       </div>
       <div className="spread muted small">
-        <span>
-          <Bookmark size={14} /> Прогресс сохраняется автоматически
-        </span>
         <button
           className="text-button"
           onClick={() => {
@@ -136,7 +130,7 @@ export function Questionnaire({ go }: { go: (page: string) => void }) {
             go("dashboard");
           }}
         >
-          Завершить и посмотреть результаты
+          Завершить диагностику → Шаг 3
         </button>
       </div>
     </div>

@@ -6,7 +6,8 @@ export function Careers() {
   const { config, answers } = useStore(),
     [search, setSearch] = useState(""),
     [group, setGroup] = useState("Все"),
-    [selected, setSelected] = useState<string[]>([]);
+    [selected, setSelected] = useState<string[]>([]),
+    [page, setPage] = useState(0);
   const r = score(config, answers),
     groups = ["Все", ...new Set(config.careers.map((c) => c.group))];
   const filtered = r.matches.filter(
@@ -18,7 +19,6 @@ export function Careers() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">КАРЬЕРНАЯ КАРТА</span>
           <h1>Исследуйте направления</h1>
           <p>
             {config.careers.length} профессий от инженерии до
@@ -33,7 +33,7 @@ export function Careers() {
             aria-label="Поиск профессий"
             placeholder="Найти профессию"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           />
         </div>
         <div className="tabs">
@@ -41,7 +41,7 @@ export function Careers() {
             <button
               className={group === g ? "active" : ""}
               key={g}
-              onClick={() => setGroup(g)}
+              onClick={() => { setGroup(g); setPage(0); }}
             >
               {g}
             </button>
@@ -76,7 +76,7 @@ export function Careers() {
         </div>
       )}
       <div className="career-grid">
-        {filtered.map((c) => (
+        {filtered.slice(page * 8, page * 8 + 8).map((c) => (
           <article className="card career-card" key={c.id}>
             <div className="spread">
               <span className="pill">{c.group}</span>
@@ -130,8 +130,14 @@ export function Careers() {
           </article>
         ))}
       </div>
-      <section className="card">
-        <h3>Рынок и работодатели</h3>
+      {filtered.length === 0 && <p className="muted">По вашему запросу ничего не найдено.</p>}
+      {filtered.length > 8 && <div className="career-pagination">
+        <button className="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Назад</button>
+        <span>{page + 1} / {Math.ceil(filtered.length / 8)}</span>
+        <button className="secondary" disabled={(page + 1) * 8 >= filtered.length} onClick={() => setPage(p => p + 1)}>Далее</button>
+      </div>}
+      <details className="card">
+        <summary>Работодатели и карьерные страницы</summary>
         <p className="muted">
           Справочные карьерные страницы. Данных о зарплатах и текущих вакансиях
           в каталоге нет.
@@ -155,7 +161,7 @@ export function Careers() {
             </a>
           </div>
         ))}
-      </section>
+      </details>
     </>
   );
 }

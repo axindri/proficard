@@ -32,7 +32,6 @@ export function Finance() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ФИНАНСОВЫЙ ПЛАН</span>
           <h1>Стоимость цели</h1>
           <p>Сценарии покупательной способности и номинального дохода.</p>
         </div>

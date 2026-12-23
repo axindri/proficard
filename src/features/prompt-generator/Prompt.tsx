@@ -24,25 +24,17 @@ export function Prompt() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ПЕРСОНАЛЬНЫЙ ЗАПРОС</span>
           <h1>Промпт для ChatGPT</h1>
           <p>
             Скопируйте готовый контекст, чтобы получить независимый анализ и
             Roadmap.
           </p>
         </div>
-        <a
-          className="primary"
-          href="https://chatgpt.com"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Открыть ChatGPT <ExternalLink size={16} />
-        </a>
+
       </div>
       <div className="prompt-layout">
         <aside className="card">
-          <h3>Настройки</h3>
+          <h2>1. Настройте запрос</h2>
           <label className="toggle-label">
             <input
               type="radio"
@@ -87,7 +79,7 @@ export function Prompt() {
         </aside>
         <section className="card prompt-editor">
           <div className="spread">
-            <h3>Предпросмотр</h3>
+            <h2>2. Проверьте и скопируйте</h2>
             <span className="pill">
               {prompt.length.toLocaleString("ru-RU")} символов
             </span>
@@ -131,6 +123,17 @@ export function Prompt() {
           </p>
         </section>
       </div>
+      <section className="guided-next">
+        <div><h2>3. Получите карьерную стратегию</h2><p>Вставьте скопированный запрос в ChatGPT.</p></div>
+        <a
+          className="primary"
+          href="https://chatgpt.com"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Открыть ChatGPT <ExternalLink size={16} />
+        </a>
+      </section>
     </>
   );
 }

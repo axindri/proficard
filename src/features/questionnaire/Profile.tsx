@@ -14,7 +14,6 @@ export function Profile() {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">ЛОКАЛЬНЫЕ ДАННЫЕ</span>
           <h1>Мой профиль</h1>
           <p>
             Редактируйте ответы в любое время. Результаты пересчитываются сразу.
