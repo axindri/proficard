@@ -1,0 +1,90 @@
+import { describe, it, expect } from "vitest";
+import { defaultConfig } from "../src/config/default";
+import { configSchema } from "../src/config/schema";
+import {
+  score,
+  check,
+  nextQuestion,
+  limits,
+} from "../src/features/assessment/engine";
+import { futureIncome } from "../src/features/finance/calculator";
+import { generate } from "../src/features/prompt-generator/generate";
+describe("diagnostics", () => {
+  it("has valid expandable configuration", () => {
+    expect(configSchema.safeParse(defaultConfig).success).toBe(true);
+    expect(defaultConfig.questions.length).toBeGreaterThanOrEqual(100);
+    expect(defaultConfig.questions.length).toBeLessThanOrEqual(150);
+  });
+  it("leaves missing skills unverified", () => {
+    expect(
+      score(defaultConfig, {}).metrics.every((m) => m.score === null),
+    ).toBe(true);
+  });
+  it("checks deterministic responses and unknown", () => {
+    const q = defaultConfig.questions.find((q) => q.id === "code-sql")!;
+    expect(check(q, "email is null")).toBe(true);
+    expect(check(q, "Не знаю")).toBe(false);
+    expect(check(q, undefined)).toBeNull();
+  });
+  it("uses the chosen competence and limits", () => {
+    expect(
+      nextQuestion(defaultConfig, {}, [], "skill", "security")?.skill,
+    ).toBe("security");
+    const visited = defaultConfig.questions
+      .slice(0, limits.quick)
+      .map((q) => q.id);
+    expect(
+      nextQuestion(defaultConfig, {}, visited, "quick", "data"),
+    ).toBeUndefined();
+  });
+  it("calculates nominal targets", () => {
+    expect(futureIncome(500000, 15, 3)).toBe(760438);
+    expect(futureIncome(500000, 20, 3)).toBe(864000);
+  });
+  it("exports data engineer profile with time and privacy options", () => {
+    const answers = {
+      profession: "Data Engineer",
+      experience: 4,
+      workSchedule: "5/2",
+      workFormat: "Удалёнка",
+      weeklyHours: 20,
+      weeklyAvailability: [2, 2, 2, 2, 2, 5, 5],
+      currentIncome: 250000,
+      targetIncome: 500000,
+      constraints: "PRIVATE_VALUE",
+    };
+    const { prompt } = generate(defaultConfig, answers, true, true, true);
+    expect(prompt).toContain("Data Engineer");
+    expect(prompt).toContain("20");
+    expect(prompt).toContain("5/2");
+    expect(prompt).not.toContain("250000");
+    expect(prompt).not.toContain("500000");
+    expect(prompt).not.toContain("PRIVATE_VALUE");
+    expect(prompt).not.toMatch(/\{\{[^{}]+\}\}/);
+  });
+  it("does not bias based on profession", () => {
+    expect(
+      score(defaultConfig, { profession: "Data Engineer" }).matches.map(
+        (x) => x.rank,
+      ),
+    ).toEqual(
+      score(defaultConfig, { profession: "CTO" }).matches.map((x) => x.rank),
+    );
+  });
+});
+it("adapts the assessment and terminates all three modes", () => {
+  for (const mode of ["quick", "detailed", "deep"] as const) {
+    const answers: Record<string, string | number> = {},
+      visited: string[] = [];
+    for (let i = 0; i < limits[mode]; i++) {
+      const q = nextQuestion(defaultConfig, answers, visited, mode, "data");
+      expect(q).toBeDefined();
+      expect(visited).not.toContain(q!.id);
+      visited.push(q!.id);
+      answers[q!.id] = q!.section === "interest" ? 9 : "Не знаю";
+    }
+    expect(
+      nextQuestion(defaultConfig, answers, visited, mode, "data"),
+    ).toBeUndefined();
+  }
+});

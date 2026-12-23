@@ -1,0 +1,105 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+test("diagnosis progress and prompt", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Поймите, куда двигаться дальше." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Начать диагностику" }).click();
+  await page.getByRole("button", { name: "Перейти к вопросам" }).click();
+  await page
+    .getByRole("textbox", { name: "Кем вы работаете сейчас?" })
+    .fill("Data Engineer");
+  await page.getByRole("button", { name: "Далее" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Сколько лет профессионального опыта?" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Сколько лет профессионального опыта?" }),
+  ).toBeVisible();
+  await page.goto("/#prompt");
+  await expect(
+    page.getByRole("textbox", { name: "Редактируемый промпт" }),
+  ).toContainText("Data Engineer");
+});
+test("home accessibility and layout", async ({ page }) => {
+  await page.goto("/");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(
+    results.violations.map((v) => ({
+      id: v.id,
+      nodes: v.nodes.map((n) => ({
+        target: n.target,
+        summary: n.failureSummary,
+      })),
+    })),
+  ).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+test("finance scenarios and privacy", async ({ page }) => {
+  await page.goto("/#finance");
+  await page
+    .getByLabel("Целевой доход в сегодняшних деньгах, ₽")
+    .fill("500000");
+  await page.getByLabel("Инфляционный сценарий, %").fill("15");
+  await expect(page.getByRole("heading", { name: /760.438/ })).toBeVisible();
+  await page.goto("/#prompt");
+  await expect(
+    page.getByRole("textbox", { name: "Редактируемый промпт" }),
+  ).toContainText("760438");
+  await page.getByLabel("Исключить финансы").check();
+  await expect(
+    page.getByRole("textbox", { name: "Редактируемый промпт" }),
+  ).not.toContainText("500000");
+});
+test("dark mode accessibility", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Переключить тему" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(
+    results.violations.map((v) => ({
+      id: v.id,
+      nodes: v.nodes.map((n) => ({
+        target: n.target,
+        summary: n.failureSummary,
+      })),
+    })),
+  ).toEqual([]);
+});
+
+test("shared profile is portable and preserves recipient data", async ({ page, browser }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Начать диагностику" }).click();
+  await page.getByRole("button", { name: "Перейти к вопросам" }).click();
+  await page.getByRole("textbox", { name: "Кем вы работаете сейчас?" }).fill("Инженер №1");
+  await page.getByRole("button", { name: "Далее" }).click();
+  await page.goto("/#dashboard");
+  await page.getByRole("button", { name: "Поделиться результатами" }).click();
+  await page.getByRole("button", { name: "Создать ссылку со всеми ответами" }).click();
+  const input = page.getByRole("textbox", { name: "Ссылка на профиль" });
+  await expect(input).toHaveValue(/#share\//);
+  const link = await input.inputValue();
+  const recipientContext = await browser.newContext();
+  const receiver = await recipientContext.newPage();
+  await receiver.goto("/");
+  await receiver.getByRole("button", { name: "Начать диагностику" }).click();
+  await receiver.getByRole("button", { name: "Перейти к вопросам" }).click();
+  await receiver.getByRole("textbox", { name: "Кем вы работаете сейчас?" }).fill("Собственный профиль");
+  await receiver.goto(link);
+  await expect(receiver.getByRole("heading", { name: "Все ответы" })).toBeVisible();
+  await expect(receiver.getByText("Инженер №1", {exact:true})).toBeVisible();
+  await receiver.goto("/#prompt");
+  await expect(receiver.getByRole("textbox", { name: "Редактируемый промпт" })).toContainText("Собственный профиль");
+  await expect(receiver.getByRole("textbox", { name: "Редактируемый промпт" })).not.toContainText("Инженер №1");
+  await recipientContext.close();
+});
