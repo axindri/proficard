@@ -1700,3 +1700,28 @@ h2 {
   .journey-tile small { display:none; }
 }
 @media print { .guided-next { display:none; } }
+
+.salary-tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); }
+.salary-tabs button { padding:12px 14px; text-align:left; color:var(--muted); font-weight:600; border-bottom:3px solid transparent; }
+.salary-tabs button.selected { border-color:var(--accent); color:var(--accent); }
+.salary-analysis { display:grid; gap:18px; min-width:0; }
+.salary-analysis h2 { font-size:22px; }
+.salary-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; }
+.salary-filters label { display:grid; gap:6px; min-width:0; font-size:13px; font-weight:600; }
+.salary-filters select,.salary-filters input { width:100%; }
+.market-chart { min-width:0; width:100%; }
+.experience-chart { height:340px; }
+.market-table-wrap { overflow-x:auto; max-width:100%; }
+.market-table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+.market-table th,.market-table td { border-bottom:1px solid var(--border); padding:11px 10px; text-align:right; white-space:nowrap; }
+.market-table th:first-child { text-align:left; white-space:normal; min-width:150px; }
+.market-table thead th { color:var(--muted); font-size:12px; }
+.market-table tbody th { font-weight:500; }
+@media(max-width:760px) { .salary-tabs button { flex:1; padding:10px 5px; font-size:12px; } .market-table { font-size:12px; } .experience-chart { height:270px; } }
+.salary-goal { padding:16px; background:var(--accent-light); border-radius:12px; display:grid; gap:8px; }
+.nav-locked { color:var(--muted); }
+.nav-item.nav-locked > svg:last-child { margin-left:auto; }
+.collapsed .nav-item.nav-locked > svg:last-child { display:none; }
+.locked-section { display:grid; justify-items:start; gap:16px; max-width:620px; padding:clamp(24px,5vw,56px) 0; }
+.locked-section > svg { color:var(--accent); }
+.locked-section h1 { font-size:clamp(32px,5vw,52px); letter-spacing:-.04em; }

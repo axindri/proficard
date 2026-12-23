@@ -152,3 +152,10 @@ it("routes selected language questions and non-coding roles independently", () =
     true,
   );
 });
+
+it("uses marginal 2026 salary tax brackets", async () => {
+  const { estimatedMonthlyNet } = await import("../src/features/salaries/tax");
+  expect(estimatedMonthlyNet(200_000)).toBe(174_000);
+  expect(estimatedMonthlyNet(300_000)).toBe(259_000);
+  expect(estimatedMonthlyNet(500_000)).toBeCloseTo(426_500, 0);
+});

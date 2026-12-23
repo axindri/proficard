@@ -71,6 +71,7 @@ export function Finance() {
         </section>
         <section className="card finance-result">
           <span className="eyebrow">ЦЕЛЕВОЙ НОМИНАЛЬНЫЙ ДОХОД</span>
+          {typeof answers.targetIncome !== "number" || target <= 0 ? <div className="locked-section"><h2>Укажите целевой доход</h2><p>График и сценарии появятся после заполнения цели.</p></div> : <>
           <h2>{rub(futureIncome(target, rate, years))}</h2>
           <p>
             В месяц через {years} г. при инфляции {rate}%.
@@ -115,9 +116,10 @@ export function Finance() {
           <p className="small muted">
             Сценарный расчёт, не прогноз инфляции или зарплаты.
           </p>
+          </>}
         </section>
       </div>
-      <div className="stat-grid">
+      {target > 0 && <div className="stat-grid">
         {scenarios.map((i) => (
           <div className="card stat" key={i}>
             <span>{i}% в год</span>
@@ -127,7 +129,7 @@ export function Finance() {
             <small>через {years} г.</small>
           </div>
         ))}
-      </div>
+      </div>}
     </>
   );
 }

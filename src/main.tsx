@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Braces,
   Sparkles,
+  LockKeyhole,
 } from "lucide-react";
 import { useStore } from "./stores/useStore";
 const Questionnaire = lazy(() =>
@@ -52,7 +53,7 @@ const Profile = lazy(() =>
   })),
 );
 import { skills, type Skill } from "./config/schema";
-import { type Mode } from "./features/assessment/engine";
+import { hasAnswer, type Mode } from "./features/assessment/engine";
 import "./tailwind.css";
 import "./style.css";
 import { Button } from "./components/ui/button";
@@ -145,6 +146,17 @@ function App() {
   const shared = page.startsWith("share/");
   const journey = ["home", "quiz", "dashboard", "careers", "salaries", "finance", "prompt"];
   const step = journey.indexOf(page);
+  const answered = s.config.questions.filter(q => {
+    const a = s.answers[q.id];
+    return q.personal !== "finance" && hasAnswer(a) && (typeof a !== "string" || a.trim() !== "");
+  });
+  const evidence = answered.filter(q => q.section === "interest" || q.section === "assessment").length;
+  const locks: Record<string, string | undefined> = {
+    dashboard: answered.length < 3 || evidence < 1 ? "Ответьте хотя бы на 3 содержательных вопроса, включая интересы или практическое задание." : undefined,
+    careers: answered.length < 3 || evidence < 2 ? "Нужны минимум 3 содержательных ответа, из них 2 об интересах или практических навыках." : undefined,
+    prompt: answered.length < 3 || evidence < 1 ? "Для персонального запроса нужны минимум 3 содержательных ответа, включая интересы или практическое задание." : undefined,
+  };
+  const locked = locks[page];
   const next = step >= 2 && step < journey.length - 1 ? nav.find(n => n[0] === journey[step + 1]) : undefined;
   const previous = step > 1 ? nav.find(n => n[0] === journey[step - 1]) : undefined;
   return (
@@ -177,13 +189,14 @@ function App() {
                 <span className="nav-label second-label">НАСТРОЙКИ</span>
               )}
               <button
-                title={label}
-                className={"nav-item " + (page === id ? "active" : "")}
+                title={locks[id] ?? label}
+                aria-label={label}
+                className={"nav-item " + (page === id ? "active" : "") + (locks[id] ? " nav-locked" : "")}
                 onClick={() => go(id)}
                 aria-current={page === id ? "page" : undefined}
               >
                 {i < journey.length ? <span className="nav-number" aria-hidden="true">{i + 1}</span> : <Icon size={19} aria-hidden="true"/>}
-                <span className="nav-text">{label}</span>
+                <span className="nav-text">{label}</span>{locks[id] && <LockKeyhole size={13} aria-label="Недостаточно данных"/>}
               </button>
             </div>
           ))}
@@ -241,7 +254,15 @@ function App() {
               </div>
             }
           >
-            {shared ? <SharedProfile key={page} token={page.slice(6)} go={go}/> : page === "quiz" ? (
+            {shared ? <SharedProfile key={page} token={page.slice(6)} go={go}/> : locked ? (
+              <section className="locked-section">
+                <LockKeyhole size={32} aria-hidden="true"/>
+                <h1>Недостаточно данных</h1>
+                <p>{locked}</p>
+                <p className="muted small">Сейчас: {answered.length} ответов, {evidence} об интересах или навыках.</p>
+                <button className="primary" onClick={() => go(s.sequence.length && !s.finished ? "quiz" : s.finished ? "profile" : "home")}>{s.sequence.length && !s.finished ? "Продолжить диагностику" : s.finished ? "Дополнить профиль" : "Начать диагностику"} <ArrowRight size={18}/></button>
+              </section>
+            ) : page === "quiz" ? (
               <Questionnaire go={go} />
             ) : page === "dashboard" ? (
               <Dashboard go={go} />
@@ -262,7 +283,7 @@ function App() {
             )}
           </Suspense>
           </div>
-          {step >= 2 && <nav className="guided-next" aria-label="Переход между шагами">
+          {step >= 2 && !locked && <nav className="guided-next" aria-label="Переход между шагами">
             {previous && <button className="secondary" onClick={() => go(previous[0])}>← Шаг {step}: {previous[1]}</button>}
             {next && <button className="primary" onClick={() => go(next[0])}>Шаг {step + 2}: {next[1]} <ArrowRight size={18}/></button>}
           </nav>}

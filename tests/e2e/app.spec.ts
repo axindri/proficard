@@ -1,5 +1,13 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+async function addDiagnosticEvidence(page: Page) {
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("proficard-v1") ?? '{"state":{"answers":{}},"version":1}');
+    data.state.answers = { ...data.state.answers, "interest-programming": 8, "interest-frontend": 7, experience: 4, grade: "Middle" };
+    localStorage.setItem("proficard-v1", JSON.stringify(data));
+  });
+}
+
 test("diagnosis progress and prompt", async ({ page }) => {
   await page.goto("/");
   await expect(
@@ -18,6 +26,8 @@ test("diagnosis progress and prompt", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Сколько лет профессионального опыта?" }),
   ).toBeVisible();
+  await addDiagnosticEvidence(page);
+  await page.reload();
   await page.goto("/#prompt");
   await expect(
     page.getByRole("textbox", { name: "Редактируемый промпт" }),
@@ -50,6 +60,8 @@ test("finance scenarios and privacy", async ({ page }) => {
     .fill("500000");
   await page.getByLabel("Инфляционный сценарий, %").fill("15");
   await expect(page.getByRole("heading", { name: /760.438/ })).toBeVisible();
+  await addDiagnosticEvidence(page);
+  await page.reload();
   await page.goto("/#prompt");
   await expect(
     page.getByRole("textbox", { name: "Редактируемый промпт" }),
@@ -83,6 +95,8 @@ test("shared profile is portable and preserves recipient data", async ({ page, b
   await page.getByRole("button", { name: "Перейти к вопросам" }).click();
   await page.getByRole("textbox", { name: "Кем вы работаете сейчас?" }).fill("Инженер №1");
   await page.getByRole("button", { name: "Далее" }).click();
+  await addDiagnosticEvidence(page);
+  await page.reload();
   await page.goto("/#dashboard");
   await page.getByRole("button", { name: "Поделиться результатами" }).click();
   await page.getByRole("button", { name: "Создать ссылку со всеми ответами" }).click();
@@ -98,20 +112,26 @@ test("shared profile is portable and preserves recipient data", async ({ page, b
   await receiver.goto(link);
   await expect(receiver.getByRole("heading", { name: "Все ответы" })).toBeVisible();
   await expect(receiver.getByText("Инженер №1", {exact:true})).toBeVisible();
+  await addDiagnosticEvidence(receiver);
+  await receiver.reload();
   await receiver.goto("/#prompt");
   await expect(receiver.getByRole("textbox", { name: "Редактируемый промпт" })).toContainText("Собственный профиль");
   await expect(receiver.getByRole("textbox", { name: "Редактируемый промпт" })).not.toContainText("Инженер №1");
   await recipientContext.close();
 });
 
-test("salary section guides to finances and loads external dashboard on request", async ({ page }) => {
-  await page.route("https://datalens.yandex/**", route => route.fulfill({ body: "<h1>DataLens</h1>", contentType: "text/html" }));
+test("offline salary filters and navigation", async ({ page }) => {
   await page.goto("/#salaries");
   await expect(page.getByRole("heading", { name: "Сколько платят в IT?" })).toBeVisible();
-  await expect(page.locator("iframe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Показать все данные" }).click();
-  await expect(page.locator("iframe")).toHaveAttribute("src", /datalens\.yandex\/vm69hzdtvt5ef\?_embedded=1/);
-  await page.getByRole("button", { name: "Свернуть дашборд" }).click();
+  await page.getByLabel("Профессия", { exact: true }).selectOption("Data Engineer");
+  await expect(page.getByRole("table").getByText("287 000 ₽", { exact: true })).toBeVisible();
+  await page.getByLabel("Грейд", { exact: true }).selectOption("2. Middle");
+  await expect(page.getByRole("table").getByRole("rowheader", { name: "Data Engineer" })).toBeVisible();
+  await page.getByRole("button", { name: "Компании", exact: true }).click();
+  await page.getByLabel("Компания", { exact: true }).selectOption("Сбер");
+  await expect(page.getByRole("table").getByRole("rowheader", { name: "Сбер" })).toBeVisible();
+  await page.getByRole("button", { name: "Опыт", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Доход в зависимости от опыта" })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.getByRole("button", { name: "Шаг 6: Финансовые цели" }).click();
   await expect(page).toHaveURL(/#finance$/);
@@ -133,4 +153,15 @@ test("route navigation has one numbered menu and fits every page", async ({ page
     await expect(page.getByRole("navigation", { name: "Карьерный маршрут" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test("personal sections remain locked without diagnostic evidence", async ({ page }) => {
+  await page.goto("/#prompt");
+  await expect(page.getByRole("heading", { name: "Недостаточно данных" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Редактируемый промпт" })).toHaveCount(0);
+  await page.goto("/#careers");
+  await expect(page.getByRole("heading", { name: "Недостаточно данных" })).toBeVisible();
+  await addDiagnosticEvidence(page);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Исследуйте направления" })).toBeVisible();
 });
