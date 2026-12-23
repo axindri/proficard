@@ -13,7 +13,7 @@ describe("diagnostics", () => {
   it("has valid expandable configuration", () => {
     expect(configSchema.safeParse(defaultConfig).success).toBe(true);
     expect(defaultConfig.questions.length).toBeGreaterThanOrEqual(100);
-    expect(defaultConfig.questions.length).toBeLessThanOrEqual(150);
+    expect(defaultConfig.questions.length).toBeGreaterThanOrEqual(200);
   });
   it("leaves missing skills unverified", () => {
     expect(
@@ -90,8 +90,65 @@ it("adapts the assessment and terminates all three modes", () => {
 });
 
 it("keeps quick assessment broad unless data is selected", () => {
-  const visited = defaultConfig.questions.filter(q => q.section !== "assessment").map(q => q.id);
-  const answers = { "interest-programming": 5, "interest-frontend": 3, "interest-backend": 4, "interest-architecture": 2, preferredTasks: ["Разрабатывать сервисы"] };
-  const q = nextQuestion(defaultConfig, answers, visited.slice(0, 18), "quick", "data");
+  const visited = defaultConfig.questions
+    .filter((q) => q.section !== "assessment")
+    .map((q) => q.id);
+  const answers = {
+    "interest-programming": 5,
+    "interest-frontend": 3,
+    "interest-backend": 4,
+    "interest-architecture": 2,
+    preferredTasks: ["Разрабатывать сервисы"],
+  };
+  const q = nextQuestion(
+    defaultConfig,
+    answers,
+    visited.slice(0, 18),
+    "quick",
+    "data",
+  );
   expect(q?.skill).not.toBe("data");
+});
+
+it("routes selected language questions and non-coding roles independently", () => {
+  const profile = defaultConfig.questions
+    .filter((q) => q.section === "profile")
+    .map((q) => q.id);
+  const visited = [
+    ...profile.slice(0, 13),
+    "interest-systemsAnalysis",
+    "interest-businessAnalysis",
+    "interest-qa",
+    "interest-dataAnalysis",
+    "self-systemsAnalysis",
+    "self-businessAnalysis",
+  ];
+  const analyst = {
+    preferredTasks: ["Собирать системные требования"],
+    programmingLanguages: ["Не программирую"],
+    "interest-systemsAnalysis": 10,
+  };
+  expect(
+    nextQuestion(defaultConfig, analyst, visited, "quick", "programming")
+      ?.skill,
+  ).toBe("systemsAnalysis");
+  const developer = {
+    preferredTasks: ["Разрабатывать сервисы"],
+    programmingLanguages: ["Java"],
+    "interest-programming": 10,
+  };
+  const question = nextQuestion(
+    defaultConfig,
+    developer,
+    visited,
+    "quick",
+    "programming",
+  );
+  expect(question?.interviewLanguage).toBe("Java");
+  expect(nextQuestion(defaultConfig, {}, [], "skill", "programming")?.id).toBe(
+    "programmingLanguages",
+  );
+  expect(defaultConfig.careers.some((c) => c.name === "Data Analyst")).toBe(
+    true,
+  );
 });

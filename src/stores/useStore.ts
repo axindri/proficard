@@ -109,6 +109,52 @@ export const useStore = create<State>()(
           config: defaultConfig,
         }),
     }),
-    { name: "proficard-v1" },
+    {
+      name: "proficard-v1",
+      version: 1,
+      migrate: (persisted) => {
+        const state = persisted as State;
+        const oldConfig = state.config;
+        if (!oldConfig) return state;
+        const questions = defaultConfig.questions.map((current) => {
+          const saved = oldConfig.questions.find((q) => q.id === current.id);
+          if (!saved) return current;
+          if (current.id === "preferredTasks") {
+            return {
+              ...saved,
+              options: [
+                ...new Set([
+                  ...(saved.options ?? []),
+                  ...(current.options ?? []),
+                ]),
+              ],
+            };
+          }
+          return {
+            ...saved,
+            interviewLanguage:
+              saved.interviewLanguage ?? current.interviewLanguage,
+          };
+        });
+        return {
+          ...state,
+          config: {
+            ...oldConfig,
+            questions: [
+              ...questions,
+              ...oldConfig.questions.filter(
+                (q) => !questions.some((item) => item.id === q.id),
+              ),
+            ],
+            careers: [
+              ...oldConfig.careers,
+              ...defaultConfig.careers.filter(
+                (c) => !oldConfig.careers.some((item) => item.id === c.id),
+              ),
+            ],
+          },
+        };
+      },
+    },
   ),
 );

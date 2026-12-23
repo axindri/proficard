@@ -49,3 +49,20 @@ git push -u origin main
 ## Дизайн
 
 Основной сценарий последовательно ведёт через выбор формата, вопросы и отчёт. Палитра — тёплый нейтральный фон, медный акцент, тонкие разделители; подробные графики и матрица доступны по раскрытию. Компонент Dot Pattern адаптирован из Magic UI (MIT), кнопка — из shadcn/ui (MIT). Дизайн опирается на Impeccable и подход к последовательным действиям и визуальной иерархии из Goodly, 21st и Aceternity.
+
+## Банк интервью и смежные IT-роли
+
+В диагностике можно выбрать Python, JavaScript, TypeScript, Java, Go, C#, C++, PHP или Ruby. Языковые задания подбираются по выбранным языкам, а для людей, которые не программируют, доступны задачи системного и бизнес-анализа, аналитики данных и BI, QA, UX/UI, поддержки и внедрения.
+
+Вопросы сформулированы на русском языке как самостоятельные задания с проверяемыми ответами. При составлении использованы темы из следующих публичных репозиториев (число звёзд на момент проверки, 23.12.2026):
+
+- [Tech Interview Handbook](https://github.com/yangshun/tech-interview-handbook) — 144 тыс. звёзд, алгоритмы и подготовка к техническим интервью.
+- [JavaScript Questions](https://github.com/lydiahallie/javascript-questions) — 65 тыс. звёзд, семантика JavaScript.
+- [JavaScript Interview Questions](https://github.com/sudheerj/javascript-interview-questions) — 27 тыс. звёзд, вопросы JavaScript.
+- [WTF Python](https://github.com/satwikkansal/wtfpython) — 37 тыс. звёзд, особенности Python.
+- [JavaGuide](https://github.com/Snailclimb/JavaGuide) — 160 тыс. звёзд, Java и backend.
+- [Go 101](https://github.com/go101/go101) — 6 тыс. звёзд, возможности и семантика Go.
+- [System Design Primer](https://github.com/donnemartin/system-design-primer) — архитектура и проектирование систем.
+- [SQL Interview Questions](https://github.com/Devinterview-io/sql-interview-questions) — SQL для аналитических задач.
+
+Вопросы по остальным языкам и смежным профессиям составлены по типовым профессиональным задачам. Полный список и уровни сложности находятся в `src/config/interviewQuestions.ts`.

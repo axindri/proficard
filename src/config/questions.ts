@@ -1,3 +1,4 @@
+import { interviewQuestions } from "./interviewQuestions";
 import { skills, type Question, type Skill } from "./schema";
 const profile = (
   id: string,
@@ -35,6 +36,27 @@ export const profileQuestions: Question[] = [
     { min: 0, max: 60 },
   ),
   profile("stack", "С какими технологиями вы работали?", "text"),
+  profile(
+    "programmingLanguages",
+    "По каким языкам программирования хотите пройти проверку?",
+    "multi",
+    [
+      "Python",
+      "JavaScript",
+      "TypeScript",
+      "Java",
+      "Go",
+      "C#",
+      "C++",
+      "PHP",
+      "Ruby",
+      "Не программирую",
+    ],
+    {
+      description:
+        "Выберите знакомые языки. Если предпочитаете задачи без кода, выберите «Не программирую».",
+    },
+  ),
   profile("responsibilities", "За что вы отвечаете в работе?", "text"),
   profile(
     "projects",
@@ -161,6 +183,12 @@ export const profileQuestions: Question[] = [
       "Создавать интерфейсы",
       "Проектировать системы",
       "Работать с данными",
+      "Анализировать данные и метрики",
+      "Собирать системные требования",
+      "Анализировать бизнес-процессы",
+      "Тестировать качество",
+      "Исследовать пользовательский опыт",
+      "Поддерживать пользователей и внедрять системы",
       "Экспериментировать с моделями",
       "Автоматизировать инфраструктуру",
       "Защищать системы",
@@ -737,6 +765,16 @@ export const assessmentQuestions: Question[] = Object.entries(bank).flatMap(
         difficulty: ((i % 3) + 1) as 1 | 2 | 3,
         code,
         language: language as Question["language"],
+        interviewLanguage:
+          id === "programming"
+            ? title.includes("Python")
+              ? "Python"
+              : title.includes("JavaScript")
+                ? "JavaScript"
+                : title.includes("TypeScript")
+                  ? "TypeScript"
+                  : undefined
+            : undefined,
         explanation: "Верный вариант: " + correct,
       };
     }),
@@ -750,6 +788,7 @@ export const extraQuestions: Question[] = [
     type: "code",
     code: "items = [1, 1, 2]\nunique = ...",
     language: "python",
+    interviewLanguage: "Python",
     correct: ["set(items)", "{*items}"],
     skill: "programming",
     weight: 2,
@@ -796,4 +835,5 @@ export const questions = [
   ...selfQuestions,
   ...assessmentQuestions,
   ...extraQuestions,
+  ...interviewQuestions,
 ];

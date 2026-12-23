@@ -42,8 +42,13 @@ export function Questionnaire({ go }: { go: (page: string) => void }) {
           s.config.questions.filter(
             (q) =>
               q.skill === s.focus &&
-              (q.section === "assessment" || q.section === "self"),
-          ).length,
+              (q.section === "assessment" || q.section === "self") &&
+              (!q.interviewLanguage ||
+                (Array.isArray(s.answers.programmingLanguages) &&
+                  s.answers.programmingLanguages
+                    .map(String)
+                    .includes(q.interviewLanguage))),
+          ).length + (s.focus === "programming" ? 1 : 0),
         )
       : limits[s.mode];
   const advance = () => {
@@ -60,7 +65,14 @@ export function Questionnaire({ go }: { go: (page: string) => void }) {
           {s.index + 1} из {total}
         </span>
       </div>
-      <div className="progress" role="progressbar" aria-label="Ход диагностики" aria-valuemin={0} aria-valuemax={total} aria-valuenow={s.index+1}>
+      <div
+        className="progress"
+        role="progressbar"
+        aria-label="Ход диагностики"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={s.index + 1}
+      >
         <span style={{ width: ((s.index + 1) / total) * 100 + "%" }} />
       </div>
       <div className="quiz-card" key={q.id}>

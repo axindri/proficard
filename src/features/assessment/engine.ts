@@ -128,11 +128,21 @@ export function nextQuestion(
       (!q.dependsOn || answers[q.dependsOn.id] === q.dependsOn.value),
   );
   if (visited.length >= limits[mode]) return;
+  const languageSelection = Array.isArray(answers.programmingLanguages)
+    ? answers.programmingLanguages.map(String)
+    : [];
+  const languageAllowed = (q: Question) =>
+    !q.interviewLanguage || languageSelection.includes(q.interviewLanguage);
+  if (mode === "skill" && focus === "programming") {
+    const languageQuestion = pool.find((q) => q.id === "programmingLanguages");
+    if (languageQuestion) return languageQuestion;
+  }
   if (mode === "skill")
     return pool
       .filter(
         (q) =>
           q.skill === focus &&
+          languageAllowed(q) &&
           (q.section === "assessment" || q.section === "self"),
       )
       .sort(
@@ -154,8 +164,13 @@ export function nextQuestion(
         : 1
       : 2;
   }
-  const profileLimit = mode === "quick" ? 12 : mode === "detailed" ? 22 : 26;
-  const interestLimit = mode === "quick" ? 4 : mode === "detailed" ? 12 : 12;
+  const profileLimit = mode === "quick" ? 13 : mode === "detailed" ? 23 : 27;
+  const interestLimit =
+    mode === "quick"
+      ? 4
+      : mode === "detailed"
+        ? 12
+        : Object.keys(skills).length - 1;
   const count = (section: string) =>
     visited.filter(
       (id) => config.questions.find((q) => q.id === id)?.section === section,
@@ -165,6 +180,7 @@ export function nextQuestion(
       "profession",
       "experience",
       "stack",
+      "programmingLanguages",
       "grade",
       "workSchedule",
       "workFormat",
@@ -181,50 +197,19 @@ export function nextQuestion(
         : pool.filter((q) => q.section === "profile");
     if (list[0]) return list[0];
   }
-  if (
-    count("interest") < interestLimit &&
-    pool.some((q) => q.section === "interest")
-  ) {
-    const preferred = String(answers.preferredTasks ?? "");
-    const priorities: Partial<Record<Skill, string>> = {
-      programming: "Разрабатывать",
-      data: "данными",
-      ai: "моделями",
-      frontend: "интерфейсы",
-      architecture: "системы",
-      infra: "инфраструктуру",
-      leadership: "командой",
-      business: "продажи",
-      security: "Защищать",
-      product: "продукт",
-    };
-    return pool
-      .filter((q) => q.section === "interest")
-      .sort(
-        (a, b) =>
-          Number(preferred.includes(priorities[b.skill!] ?? "___")) -
-          Number(preferred.includes(priorities[a.skill!] ?? "___")),
-      )[0];
-  }
-  if (count("self") < (mode === "quick" ? 2 : mode === "detailed" ? 5 : 13)) {
-    return pool
-      .filter((q) => q.section === "self")
-      .sort(
-        (a, b) =>
-          Number(answers["interest-" + b.skill] ?? 0) -
-          Number(answers["interest-" + a.skill] ?? 0),
-      )[0];
-  }
-  const assessment = pool.filter((q) => q.section === "assessment");
-  const preferred = Array.isArray(answers.preferredTasks)
-    ? answers.preferredTasks.join(" ")
-    : String(answers.preferredTasks ?? "");
+  const preferred = String(answers.preferredTasks ?? "");
   const taskTopics: Partial<Record<Skill, string>> = {
     programming: "Разрабатывать",
     frontend: "интерфейсы",
     backend: "сервисы",
-    architecture: "системы",
-    data: "данными",
+    architecture: "Проектировать системы",
+    data: "Работать с данными",
+    dataAnalysis: "Анализировать данные и метрики",
+    systemsAnalysis: "Собирать системные требования",
+    businessAnalysis: "Анализировать бизнес-процессы",
+    qa: "Тестировать качество",
+    ux: "Исследовать пользовательский опыт",
+    support: "Поддерживать пользователей",
     ai: "моделями",
     infra: "инфраструктуру",
     security: "Защищать",
@@ -232,25 +217,76 @@ export function nextQuestion(
     leadership: "командой",
     business: "продажи",
   };
-  const quickBaseline: Skill[] = ["programming", "backend", "product", "leadership"];
-  const candidates = mode === "quick"
-    ? assessment.filter((q) =>
-        quickBaseline.includes(q.skill!) ||
-        Number(answers["interest-" + q.skill] ?? 0) >= 5 ||
-        preferred.includes(taskTopics[q.skill!] ?? "___"),
-      )
-    : assessment;
+  const taskMatch = (q: Question) =>
+    preferred.includes(taskTopics[q.skill!] ?? "___");
+  if (
+    count("interest") < interestLimit &&
+    pool.some((q) => q.section === "interest")
+  ) {
+    return pool
+      .filter((q) => q.section === "interest")
+      .sort((a, b) => Number(taskMatch(b)) - Number(taskMatch(a)))[0];
+  }
+  if (count("self") < (mode === "quick" ? 2 : mode === "detailed" ? 5 : 13)) {
+    return pool
+      .filter((q) => q.section === "self")
+      .sort(
+        (a, b) =>
+          Number(answers["interest-" + b.skill] ?? 0) -
+            Number(answers["interest-" + a.skill] ?? 0) ||
+          Number(taskMatch(b)) - Number(taskMatch(a)),
+      )[0];
+  }
+  const assessment = pool.filter(
+    (q) =>
+      q.section === "assessment" &&
+      languageAllowed(q) &&
+      !(
+        q.skill === "programming" &&
+        languageSelection.includes("Не программирую") &&
+        !languageSelection.some((language) => language !== "Не программирую")
+      ),
+  );
+  const quickBaseline: Skill[] = [
+    "systemsAnalysis",
+    "businessAnalysis",
+    "qa",
+    "product",
+    "leadership",
+    "support",
+  ];
+  if (
+    preferred.includes(taskTopics.programming!) ||
+    languageSelection.some((language) => language !== "Не программирую")
+  ) {
+    quickBaseline.push("programming", "backend");
+  }
+  const candidates =
+    mode === "quick"
+      ? assessment.filter(
+          (q) =>
+            quickBaseline.includes(q.skill!) ||
+            Number(answers["interest-" + q.skill] ?? 0) >= 5 ||
+            taskMatch(q),
+        )
+      : assessment;
   return candidates.sort((a, b) => {
     const priority = (q: Question) => {
       const interest = answers["interest-" + q.skill];
       const tested = config.questions.filter(
-        (item) => item.section === "assessment" && item.skill === q.skill && visited.includes(item.id),
+        (item) =>
+          item.section === "assessment" &&
+          item.skill === q.skill &&
+          visited.includes(item.id),
       ).length;
-      const taskMatch = preferred.includes(taskTopics[q.skill!] ?? "___");
-      const baseline = mode === "quick" && quickBaseline.includes(q.skill!) ? 1 : 0;
+      const selectedTask =
+        taskMatch(q) || (q.skill === "programming" && !!q.interviewLanguage);
+      const baseline =
+        mode === "quick" && quickBaseline.includes(q.skill!) ? 1 : 0;
       return (
-        (taskMatch ? 8 : 0) +
+        (selectedTask ? 8 : 0) +
         (typeof interest === "number" ? interest * 0.7 : 0) +
+        (q.interviewLanguage ? 2 : 0) +
         baseline -
         tested * 3 -
         Math.abs((q.difficulty ?? 1) - difficulty(q))
