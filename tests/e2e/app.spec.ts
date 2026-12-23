@@ -103,3 +103,16 @@ test("shared profile is portable and preserves recipient data", async ({ page, b
   await expect(receiver.getByRole("textbox", { name: "Редактируемый промпт" })).not.toContainText("Инженер №1");
   await recipientContext.close();
 });
+
+test("salary section guides to finances and loads external dashboard on request", async ({ page }) => {
+  await page.route("https://datalens.yandex/**", route => route.fulfill({ body: "<h1>DataLens</h1>", contentType: "text/html" }));
+  await page.goto("/#salaries");
+  await expect(page.getByRole("heading", { name: "Сколько платят в IT?" })).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: "Показать все данные" }).click();
+  await expect(page.locator("iframe")).toHaveAttribute("src", /datalens\.yandex\/vm69hzdtvt5ef\?_embedded=1/);
+  await page.getByRole("button", { name: "Свернуть дашборд" }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: "Продолжить", exact: true }).click();
+  await expect(page).toHaveURL(/#finance$/);
+});

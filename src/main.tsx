@@ -18,6 +18,9 @@ import {
   Menu,
   ChevronRight,
   Check,
+  TrendingUp,
+  Braces,
+  Sparkles,
 } from "lucide-react";
 import { useStore } from "./stores/useStore";
 const Questionnaire = lazy(() =>
@@ -33,6 +36,7 @@ const Dashboard = lazy(() =>
 const Careers = lazy(() =>
   import("./features/careers/Careers").then((m) => ({ default: m.Careers })),
 );
+const Salaries = lazy(() => import("./features/salaries/Salaries").then(m => ({ default: m.Salaries })));
 const Finance = lazy(() =>
   import("./features/finance/Finance").then((m) => ({ default: m.Finance })),
 );
@@ -55,12 +59,12 @@ import { type Mode } from "./features/assessment/engine";
 import "./tailwind.css";
 import "./style.css";
 import { Button } from "./components/ui/button";
-import { DotPattern } from "./components/ui/dot-pattern";
 const nav = [
   ["home", "Обзор", LayoutDashboard],
   ["quiz", "Диагностика", ClipboardList],
   ["dashboard", "Результаты", ChartNoAxesCombined],
   ["careers", "Карьерная карта", Compass],
+  ["salaries", "Рынок зарплат", TrendingUp],
   ["finance", "Финансовые цели", Wallet],
   ["prompt", "Промпт для ChatGPT", FileText],
   ["profile", "Мой профиль", UserRound],
@@ -79,9 +83,9 @@ function Home({ go }: { go: (page: string) => void }) {
   };
   return (
     <section className="start-page">
-      <div className="start-content">
-        <div className="journey-caption"><span>Proficard / Диагностика</span><span>01 — 03</span></div>
-        <div className="journey-line"><span/><span/><span/></div>
+      <div className="start-content" key={String(choosing)}>
+        <div className="journey-caption"><span>Proficard / Диагностика</span><span>{choosing ? "02" : "01"} / 03</span></div>
+        <div className={"journey-line " + (choosing ? "choosing" : "")}><span/><span/><span/></div>
         {!choosing ? <>
           <h1>Поймите, куда двигаться дальше.</h1>
           <p className="start-lead">Разберитесь в своих навыках, интересах и карьерных возможностях. В конце получите профессиональный профиль и персональный запрос для ChatGPT.</p>
@@ -106,17 +110,20 @@ function Home({ go }: { go: (page: string) => void }) {
         </>}
         <p className="privacy-note"><ShieldCheck size={16}/> Ответы сохраняются на вашем устройстве.</p>
       </div>
-      <aside className="journey-aside" aria-label="Этапы диагностики">
-        <div className="journey-paper">
-          <span className="paper-kicker">Ваш профессиональный профиль</span>
-          <div className="paper-mark"><DotPattern className="paper-dots" width={17} height={17} cr={0.7}/><ScanLine size={52} strokeWidth={1.25}/></div>
-          <ol className="journey-steps">
-            <li><span>01</span><div><strong>Выберите формат</strong><small>Укажите глубину проверки</small></div></li>
-            <li><span>02</span><div><strong>Ответьте на вопросы</strong><small>Интересы, опыт и навыки</small></div></li>
-            <li><span>03</span><div><strong>Получите профиль</strong><small>Результаты и следующие шаги</small></div></li>
-          </ol>
-        </div>
-      </aside>
+      <div className="journey-gallery" aria-label="Что вы получите">
+        {([
+          [Braces, "Навыки", "Практическая проверка"],
+          [Compass, "Интересы", "Работа, которая подходит"],
+          [ScanLine, "Профиль", "Ваши сильные стороны"],
+          [TrendingUp, "Рынок", "Зарплаты и компании"],
+          [Sparkles, "Стратегия", "Персональный запрос"],
+        ] as const).map(([Icon, title, label], i) => (
+          <article className={"journey-tile tile-" + i} key={title}>
+            <Icon size={36} strokeWidth={1.5}/>
+            <div><strong>{title}</strong><small>{label}</small></div>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }
@@ -140,6 +147,9 @@ function App() {
     window.scrollTo({ top: 0 });
   };
   const shared = page.startsWith("share/");
+  const journey = ["home", "quiz", "dashboard", "careers", "salaries", "finance", "prompt"];
+  const step = journey.indexOf(page);
+  const next = step >= 2 && step < journey.length - 1 ? nav.find(n => n[0] === journey[step + 1]) : undefined;
   const active = nav.find((n) => n[0] === page) ?? nav[0];
   return (
     <div className={"app " + (collapsed ? "collapsed" : "")}>
@@ -167,7 +177,7 @@ function App() {
         <nav aria-label="Основная навигация">
           {nav.map(([id, label, Icon], i) => (
             <div key={id}>
-              {i === 6 && (
+              {i === 7 && (
                 <span className="nav-label second-label">НАСТРОЙКИ</span>
               )}
               <button
@@ -239,6 +249,10 @@ function App() {
           </div>
         </header>
         <main className={"main page-" + (shared ? "dashboard" : page)} id="main" tabIndex={-1}>
+          {step > 0 && <nav className="guided-path" aria-label="Карьерный маршрут">
+            {journey.slice(1).map((id, i) => <button key={id} className={id === page ? "current" : ""} aria-current={id === page ? "step" : undefined} onClick={() => go(id)}><span>{i + 1}</span>{nav.find(n => n[0] === id)?.[1]}</button>)}
+          </nav>}
+          <div className="page-transition" key={page}>
           <Suspense
             fallback={
               <div className="empty" role="status">
@@ -252,6 +266,8 @@ function App() {
               <Dashboard go={go} />
             ) : page === "careers" ? (
               <Careers />
+            ) : page === "salaries" ? (
+              <Salaries />
             ) : page === "finance" ? (
               <Finance />
             ) : page === "prompt" ? (
@@ -264,6 +280,8 @@ function App() {
               <Home go={go} />
             )}
           </Suspense>
+          </div>
+          {next && <section className="guided-next"><div><small>Следующий шаг</small><strong>{next[1]}</strong></div><button className="primary" onClick={() => go(next[0])}>Продолжить <ArrowRight size={18}/></button></section>}
         </main>
         <footer>
           Proficard <span>·</span> Локальная профессиональная диагностика{" "}
