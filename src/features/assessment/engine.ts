@@ -215,22 +215,47 @@ export function nextQuestion(
           Number(answers["interest-" + a.skill] ?? 0),
       )[0];
   }
-  return pool
-    .filter((q) => q.section === "assessment")
-    .sort((a, b) => {
-      const priority = (q: Question) => {
-        const m = config.questions.filter(
-          (x) =>
-            x.skill === q.skill &&
-            visited.includes(x.id) &&
-            x.section === "assessment",
-        ).length;
-        return (
-          Number(answers["interest-" + q.skill] ?? 4) * 0.55 -
-          m * 3 -
-          Math.abs((q.difficulty ?? 1) - difficulty(q))
-        );
-      };
-      return priority(b) - priority(a);
-    })[0];
+  const assessment = pool.filter((q) => q.section === "assessment");
+  const preferred = Array.isArray(answers.preferredTasks)
+    ? answers.preferredTasks.join(" ")
+    : String(answers.preferredTasks ?? "");
+  const taskTopics: Partial<Record<Skill, string>> = {
+    programming: "Разрабатывать",
+    frontend: "интерфейсы",
+    backend: "сервисы",
+    architecture: "системы",
+    data: "данными",
+    ai: "моделями",
+    infra: "инфраструктуру",
+    security: "Защищать",
+    product: "продукт",
+    leadership: "командой",
+    business: "продажи",
+  };
+  const quickBaseline: Skill[] = ["programming", "backend", "product", "leadership"];
+  const candidates = mode === "quick"
+    ? assessment.filter((q) =>
+        quickBaseline.includes(q.skill!) ||
+        Number(answers["interest-" + q.skill] ?? 0) >= 5 ||
+        preferred.includes(taskTopics[q.skill!] ?? "___"),
+      )
+    : assessment;
+  return candidates.sort((a, b) => {
+    const priority = (q: Question) => {
+      const interest = answers["interest-" + q.skill];
+      const tested = config.questions.filter(
+        (item) => item.section === "assessment" && item.skill === q.skill && visited.includes(item.id),
+      ).length;
+      const taskMatch = preferred.includes(taskTopics[q.skill!] ?? "___");
+      const baseline = mode === "quick" && quickBaseline.includes(q.skill!) ? 1 : 0;
+      return (
+        (taskMatch ? 8 : 0) +
+        (typeof interest === "number" ? interest * 0.7 : 0) +
+        baseline -
+        tested * 3 -
+        Math.abs((q.difficulty ?? 1) - difficulty(q))
+      );
+    };
+    return priority(b) - priority(a);
+  })[0];
 }

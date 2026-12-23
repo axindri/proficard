@@ -88,3 +88,10 @@ it("adapts the assessment and terminates all three modes", () => {
     ).toBeUndefined();
   }
 });
+
+it("keeps quick assessment broad unless data is selected", () => {
+  const visited = defaultConfig.questions.filter(q => q.section !== "assessment").map(q => q.id);
+  const answers = { "interest-programming": 5, "interest-frontend": 3, "interest-backend": 4, "interest-architecture": 2, preferredTasks: ["Разрабатывать сервисы"] };
+  const q = nextQuestion(defaultConfig, answers, visited.slice(0, 18), "quick", "data");
+  expect(q?.skill).not.toBe("data");
+});
